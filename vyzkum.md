@@ -53,32 +53,6 @@ Policie ČR popisuje případ mladé ženy z Rumburska, kterou reklama na sociá
 
 **Reklamy Meta:** Podvodné reklamy tvoří podle zprávy agentury Reuters z roku 2025 až 10 % příjmů společnosti Meta (uvádí Proton Blog s odvoláním na Reuters: https://proton.me/cs/blog/is-facebook-marketplace-safe).
 
-```vega-lite
-{
-  "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
-  "width": "container",
-  "title": {
-    "text": "Nahlášené vs. odhadované ztráty USA 2025",
-    "subtitle": "Skutečné ztráty jsou podle odhadu 7× vyšší než hlášené – většina obětí podvod nikdy nenahlásí"
-  },
-  "data": {
-    "values": [
-      {"category": "Nahlášeno FBI IC3", "loss_mld_usd": 20.9},
-      {"category": "Odhad skutečných ztrát", "loss_mld_usd": 148.2}
-    ]
-  },
-  "mark": {"type": "bar"},
-  "encoding": {
-    "x": {"field": "category", "type": "nominal", "title": null},
-    "y": {"field": "loss_mld_usd", "type": "quantitative", "title": "Ztráty (mld USD)"}
-  }
-}
-```
-
-*Zdroj grafu: CNET (data Consumer Federation of America a FBI IC3), 2025 – https://www.cnet.com/uncategorized/online-scams-may-be-costing-americans-seven-times-more-than-reported/*
-
----
-
 ## 3. Proč podvody fungují (psychologie)
 
 Dnešní podvodníci kombinují slabé zabezpečení zařízení, znalost osobních dat, umění manipulace a moment překvapení (Kybertest.cz: https://www.kybertest.cz/nejcastejsi-typy-podvodu). Bazarové inzeráty a sociální sítě navíc vytvářejí falešný pocit důvěry: komunikuji s „obyčejným člověkem“, ne s firmou, přestože profily, fotky i recenze lze snadno zfalšovat (Proton Blog: https://proton.me/cs/blog/is-facebook-marketplace-safe; dTest – „Facebook Marketplace – ráj podvodníků?“: https://www.dtest.cz/clanek-9669/facebook-marketplace-raj-podvodniku). Tlak na rychlost („o zboží je velký zájem“, „platba jen dnes“) a emoce (levná konzole pro dítě, snadný výdělek) pak snižují schopnost oběti krok rozmyslet (Proton Blog: https://proton.me/cs/blog/is-facebook-marketplace-safe).
