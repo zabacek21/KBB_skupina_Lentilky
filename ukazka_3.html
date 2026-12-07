@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulace online podvodů – Bazar Chat PRO</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #cfd9df 0%, #e2ebf0 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+
+        /* Informační lišta nad telefonem */
+        .top-banner {
+            background: #ffffff;
+            padding: 10px 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 12px;
+            max-width: 390px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .score-badge {
+            background: #075e54;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        /* Vzhled mobilního telefonu */
+        .phone-container {
+            width: 390px;
+            max-width: 100%;
+            height: 710px;
+            background-color: #efeae2;
+            border-radius: 34px;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 8px solid #1c1c1e;
+            position: relative;
+        }
+
+        /* Animace třesu telefonu při útoku */
+        .shake {
+            animation: phoneShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes phoneShake {
+            10%, 90% { transform: translate3d(-3px, 0, 0); }
+            20%, 80% { transform: translate3d(5px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-7px, 0, 0); }
+            40%, 60% { transform: translate3d(7px, 0, 0); }
+        }
+
+        /* Simulovaná push notifikace shora */
+        .push-notif {
+            position: absolute;
+            top: -100px;
+            left: 12px;
+            right: 12px;
+            background: rgba(25, 25, 28, 0.95);
+            color: #fff;
+            padding: 12px 14px;
+            border-radius: 14px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            z-index: 90;
+            transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            border-left: 4px solid #ff3b30;
+            font-size: 12.5px;
+        }
+
+        .push-notif.show {
+            top: 14px;
+        }
+
+        .push-notif.safe-notif {
+            border-left-color: #34c759;
+        }
+
+        .push-notif strong {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+
+        /* Hlavička chatu */
+        .header {
+            background-color: #075e54;
+            color: white;
+            padding: 14px 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 64px;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px 4px 0;
+            display: none;
+        }
+
+        .back-btn:hover { background: none; opacity: 0.8; }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background-color: #cfd8dc;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #263238;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .header-info h3 { margin: 0; font-size: 16px; }
+        .header-info span { font-size: 12px; color: #d9fdd3; }
+
+        /* SEZNAM CHATŮ */
+        .inbox-view {
+            flex: 1;
+            background: #ffffff;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ad-card {
+            background: #f0f7f4;
+            border-bottom: 1px solid #d5e6df;
+            padding: 12px 15px;
+            font-size: 13px;
+            color: #1b4332;
+        }
+
+        .ad-card strong { display: block; font-size: 14px; margin-bottom: 2px; }
+
+        .chat-list-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .chat-list-item:hover { background: #f5f6f6; }
+
+        .chat-item-content { flex: 1; min-width: 0; }
+        .chat-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .chat-item-name { font-weight: 600; font-size: 15px; color: #111; }
+        .chat-item-time { font-size: 11px; color: #667781; }
+        .chat-item-preview {
+            font-size: 13px;
+            color: #667781;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-pill {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+
+        .pill-unread { background: #25d366; color: white; }
+        .pill-ok { background: #e8f5e9; color: #2e7d32; }
+        .pill-fail { background: #ffebee; color: #c62828; }
+
+        /* SAMOTNÝ CHAT */
+        .chat-view {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #efeae2;
+        }
+
+        .message {
+            max-width: 82%;
+            padding: 9px 13px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.4;
+            position: relative;
+            animation: fadeIn 0.25s ease;
+            word-wrap: break-word;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .incoming {
+            background-color: #ffffff;
+            align-self: flex-start;
+            border-top-left-radius: 0;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .outgoing {
+            background-color: #d9fdd3;
+            align-self: flex-end;
+            border-top-right-radius: 0;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .msg-time {
+            display: block;
+            font-size: 10px;
+            color: #667781;
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .fake-link {
+            color: #027eb5;
+            text-decoration: underline;
+            cursor: pointer;
+            word-break: break-all;
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 4px;
+        }
+
+        .fake-link:hover { color: #d32f2f; }
+
+        .controls {
+            background-color: #f0f2f5;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 1px solid #ddd;
+        }
+
+        button {
+            padding: 10px 12px;
+            border: none;
+            border-radius: 8px;
+            background-color: #008069;
+            color: white;
+            font-size: 13.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:active { transform: scale(0.98); }
+        button:hover { background-color: #006654; }
+        button.danger { background-color: #d32f2f; }
+        button.danger:hover { background-color: #b71c1c; }
+        button.safe { background-color: #2e7d32; }
+        button.safe:hover { background-color: #1b5e20; }
+        button.secondary { background-color: #546e7a; }
+        button.secondary:hover { background-color: #37474f; }
+
+        /* =========================================
+           SIMULOVANÝ FALEŠNÝ PROHLÍŽEČ UVNITŘ TELEFONU
+           ========================================= */
+        .fake-browser {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #f5f5f5;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .fake-browser.open {
+            top: 0;
+        }
+
+        .browser-bar {
+            background: #202124;
+            color: white;
+            padding: 10px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .browser-close {
+            background: #3c4043;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            font-size: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .browser-close:hover { background: #5f6368; }
+
+        .url-box {
+            flex: 1;
+            background: #303134;
+            border-radius: 16px;
+            padding: 6px 10px;
+            font-size: 11.5px;
+            color: #ff8a80;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 1px solid #d32f2f;
+        }
+
+        .browser-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: #f8f9fa;
+            position: relative;
+        }
+
+        /* Styl falešné Zásilkovny / Balíkovny */
+        .phish-card {
+            background: white;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+            border-top: 5px solid #ba1b02;
+        }
+
+        .phish-card.balikovna {
+            border-top-color: #0055a4;
+        }
+
+        .phish-logo {
+            font-size: 19px;
+            font-weight: 800;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .countdown-bar {
+            background: #ffebee;
+            color: #c62828;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin: 10px 0 14px;
+            text-align: center;
+            animation: pulse 1.4s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+
+        .phish-amount {
+            background: #f1f8e9;
+            border: 1px dashed #689f38;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 14px;
+            font-size: 13px;
+        }
+
+        .phish-amount strong {
+            display: block;
+            font-size: 20px;
+            color: #2e7d32;
+        }
+
+        .form-group {
+            margin-bottom: 11px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 4px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 13.5px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .demo-hint {
+            font-size: 11px;
+            color: #777;
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .bank-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 12px 0;
+        }
+
+        .bank-btn {
+            background: #ffffff;
+            color: #222;
+            border: 1px solid #d0d7de;
+            padding: 14px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bank-btn:hover {
+            background: #eef4ff;
+            border-color: #0055a4;
+            color: #0055a4;
+        }
+
+        /* =========================================
+           DRAMATICKÝ OVERLAY PŘI ÚTOKU (HACKED)
+           ========================================= */
+        .hack-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 0, 0, 0.94);
+            color: #ff4d4d;
+            z-index: 60;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+            font-family: "Courier New", Courier, monospace;
+        }
+
+        .hack-overlay.active {
+            display: flex;
+            animation: glitchBg 0.25s 3;
+        }
+
+        @keyframes glitchBg {
+            0% { background: rgba(180, 0, 0, 0.95); }
+            50% { background: rgba(10, 10, 10, 0.98); }
+            100% { background: rgba(15, 0, 0, 0.94); }
+        }
+
+        .hack-icon {
+            font-size: 52px;
+            margin-bottom: 10px;
+        }
+
+        .money-drain {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffeb3b;
+            margin: 12px 0;
+            background: rgba(255, 0, 0, 0.2);
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: 1px solid #ff4d4d;
+        }
+
+        .hack-log {
+            font-size: 12px;
+            color: #00ff88;
+            text-align: left;
+            width: 100%;
+            background: #0a0a0a;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 12px 0 18px;
+            line-height: 1.5;
+            border: 1px solid #333;
+        }
+
+        /* Modální okno s vyhodnocením */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.65);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            max-width: 460px;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 { margin-top: 0; font-size: 20px; }
+
+        .flags-box {
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+
+        .flags-warning { background: #fff3cd; border-left: 4px solid #ffc107; }
+        .flags-safe { background: #e8f5e9; border-left: 4px solid #4caf50; }
+        .flags-box ul { margin: 6px 0 0 0; padding-left: 20px; }
+        .flags-box li { margin-bottom: 5px; }
+
+        /* Vodoznak AI v pravém dolním rohu */
+        .ai-badge {
+            position: fixed;
+            bottom: 12px;
+            right: 16px;
+            background: rgba(30, 30, 30, 0.8);
+            color: #f1f1f1;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            letter-spacing: 0.3px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 120;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="top-banner">
+    <span>🎮 Prodáváš: <strong>PlayStation 5 (9 500 Kč)</strong></span>
+    <span class="score-badge" id="scoreBadge">Vyřešeno: 0/3</span>
+</div>
+
+<div class="phone-container" id="phone">
+
+    <!-- Push notifikace shora -->
+    <div class="push-notif" id="pushNotif">
+        <strong id="notifTitle">Notifikace</strong>
+        <span id="notifBody">Text notifikace</span>
+    </div>
+
+    <!-- Hlavička chatu -->
+    <div class="header">
+        <button class="back-btn" id="backBtn" onclick="zobrazInbox()">←</button>
+        <div class="avatar" id="headerAvatar">💬</div>
+        <div class="header-info">
+            <h3 id="headerTitle">Zprávy (3 nové)</h3>
+            <span id="headerStatus">Vyber si chat a prověř zájemce</span>
+        </div>
+    </div>
+
+    <!-- 1. OBRAZOVKA: SEZNAM CHATŮ -->
+    <div class="inbox-view" id="inboxView">
+        <div class="ad-card">
+            <strong>Tvůj aktivní inzerát: PlayStation 5 + 2 ovladače</strong>
+            Mezi zájemci jsou <strong>2 podvodníci</strong> a <strong>1 skutečný kupující</strong>. Můžeš zkusit i kliknout na odkazy a podívat se, kam vedou!
+        </div>
+
+        <div id="chatList"></div>
+
+        <div style="padding: 15px; margin-top: auto;">
+            <button id="finalBtn" class="secondary" style="width: 100%; display: none;" onclick="zobrazCelkoveVyhodnoceni()">
+                🏆 Zobrazit celkové vyhodnocení
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. OBRAZOVKA: DETAIL CHATU -->
+    <div class="chat-view" id="chatView">
+        <div class="chat-box" id="chatBox"></div>
+        <div class="controls" id="controls"></div>
+    </div>
+
+    <!-- 3. SIMULOVANÝ FALEŠNÝ PROHLÍŽEČ -->
+    <div class="fake-browser" id="fakeBrowser">
+        <div class="browser-bar">
+            <button class="browser-close" onclick="zavritProhlizec(true)" title="Zavřít podezřelou stránku">✕</button>
+            <div class="url-box" id="browserUrl">⚠️ nezabezpečeno | ...</div>
+        </div>
+        <div class="browser-content" id="browserContent"></div>
+    </div>
+
+    <!-- 4. DRAMATICKÝ OVERLAY PŘI ODESLÁNÍ ÚDAJŮ -->
+    <div class="hack-overlay" id="hackOverlay">
+        <div class="hack-icon">🚨</div>
+        <h3 style="margin:0; font-size:18px; letter-spacing:1px;">ÚČET KOMPROMITOVÁN!</h3>
+        <div class="money-drain" id="moneyDrain">Zůstatek: 24 500 Kč</div>
+        <div class="hack-log" id="hackLog"></div>
+        <button class="danger" id="hackContinueBtn" style="width:100%; display:none;" onclick="dokoncitHack()">
+            Zjistit, co se stalo →
+        </button>
+    </div>
+
+</div>
+
+<!-- Modální okno s vyhodnocením -->
+<div class="modal" id="resultModal">
+    <div class="modal-content">
+        <h2 id="modalTitle"></h2>
+        <p id="modalText"></p>
+        <div id="modalFlags"></div>
+        <button onclick="zavritModal()" style="width: 100%;">Zpět na seznam chatů</button>
+    </div>
+</div>
+
+<!-- Vodoznak v pravém dolním rohu -->
+<div class="ai-badge">✨ Upraveno pomocí AI</div>
+
+<script>
+    // Jednoduché zvukové efekty (Web Audio API – bez externích souborů)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function zahrajZvuk(typ) {
+        try {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (typ === 'msg') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(620, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } else if (typ === 'alarm') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(180, audioCtx.currentTime + 0.35);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            } else if (typ === 'ok') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            }
+        } catch (e) {}
+    }
+
+    // Push notifikace v telefonu
+    let notifTimeout = null;
+    function zobrazNotifikaci(titulek, text, jeBezpecna = false) {
+        const el = document.getElementById("pushNotif");
+        document.getElementById("notifTitle").innerText = titulek;
+        document.getElementById("notifBody").innerText = text;
+        el.classList.toggle("safe-notif", jeBezpecna);
+        el.classList.add("show");
+        clearTimeout(notifTimeout);
+        notifTimeout = setTimeout(() => el.classList.remove("show"), 3600);
+    }
+
+    // Data pro 3 různé scénáře
+    const chaty = {
+        kuryr: {
+            id: "kuryr",
+            jmeno: "+420 792 841 009",
+            avatar: "?",
+            barva: "#e0e0e0",
+            cas: "10:14",
+            nahled: "Dobrý den, píšu ohledně toho PS5. Je stále volný?",
+            jePodvod: true,
+            vyreseno: false,
+            spravne: false,
+            krok: 0,
+            zpravy: [
+                { typ: "incoming", text: "Dobrý den, píšu ohledně toho PS5 z bazaru. Je stále volný?", cas: "10:14" }
+            ],
+            flagy: `
+                <div class="flags-box flags-warning">
+                    <strong>🚩 Varovné signály (Falešný kurýr):</strong>
+                    <ul>
+                        <li><strong>Přesun mimo bazar:</strong> Neznámé číslo píše rovnou na WhatsApp.</li>
+                        <li><strong>Podezřelá URL v prohlížeči:</strong> Adresa <code>zasilkovna-prijem-platby.xyz</code> není oficiální doména.</li>
+                        <li><strong>Žádost o CVV a číslo karty:</strong> K přijetí peněz nikdy nezadáváš údaje ze své platební karty!</li>
+                        <li><strong>Odpočet a nátlak:</strong> Falešný časovač tě má vystresovat, abys nekontroloval detaily.</li>
+                    </ul>
+                </div>`
+        },
+        petr: {
+            id: "petr",
+            jmeno: "Petr Novák",
+            avatar: "PN",
+            barva: "#bbdefb",
+            cas: "10:22",
+            nahled: "Ahoj, měl bych zájem o PS5. Fungují oba ovladače?",
+            jePodvod: false,
+            vyreseno: false,
+            spravne: false,
+            krok: 0,
+            zpravy: [
+                { typ: "incoming", text: "Ahoj, měl bych zájem o ten PlayStation 5. Jsou oba ovladače v pořádku (nedriftují páčky)?", cas: "10:22" }
+            ],
+            flagy: `
+                <div class="flags-box flags-safe">
+                    <strong>✅ Proč šlo o opravdového zájemce:</strong>
+                    <ul>
+                        <li><strong>Reálný zájem o stav:</strong> Ptá se na konkrétní detaily (ovladače, záruku).</li>
+                        <li><strong>Bezpečná platba:</strong> Navrhuje osobní předání, nebo běžný převod na tvé číslo účtu.</li>
+                        <li><strong>Žádné podezřelé odkazy:</strong> Neposílá ti žádné platební brány ani nevyžaduje údaje z karty.</li>
+                    </ul>
+                </div>`
+        },
+        banka: {
+            id: "banka",
+            jmeno: "Jana Dvořáková",
+            avatar: "JD",
+            barva: "#f8bbd0",
+            cas: "10:35",
+            nahled: "Dobrý den, beru to hned! Pošlu peníze přes Balíkovnu.",
+            jePodvod: true,
+            vyreseno: false,
+            spravne: false,
+            krok: 0,
+            zpravy: [
+                { typ: "incoming", text: "Dobrý den, konzoli beru hned pro syna k narozeninám! Můžu zaplatit předem přes bezpečnou platbu Balíkovny?", cas: "10:35" }
+            ],
+            flagy: `
+                <div class="flags-box flags-warning">
+                    <strong>🚩 Varovné signály (Phishing na bankovnictví):</strong>
+                    <ul>
+                        <li><strong>Falešné „ověření banky“:</strong> Žádná přepravní služba po tobě nechce přihlášení do internetového bankovnictví.</li>
+                        <li><strong>Podvržená URL:</strong> Odkaz <code>balikovna-overeni-uctu.info</code> není web České pošty.</li>
+                        <li><strong>Emoční manipulace:</strong> „Pro syna k narozeninám“ a „peníze se mi už strhly“ má vyvolat stres.</li>
+                    </ul>
+                </div>`
+        }
+    };
+
+    let aktivniChatId = null;
+    let countdownInterval = null;
+    let pendingHackDuvod = null;
+
+    function aktualniCas() {
+        const d = new Date();
+        return d.getHours().toString().padStart(2, '0') + ":" + d.getMinutes().toString().padStart(2, '0');
+    }
+
+    function vykresliInbox() {
+        const list = document.getElementById("chatList");
+        list.innerHTML = "";
+        let pocetVyresenych = 0;
+
+        Object.values(chaty).forEach(chat => {
+            if (chat.vyreseno) pocetVyresenych++;
+            let badge = `<span class="status-pill pill-unread">Nové</span>`;
+            if (chat.vyreseno) {
+                badge = chat.spravne
+                    ? `<span class="status-pill pill-ok">✓ Správně</span>`
+                    : `<span class="status-pill pill-fail">✗ Chyba</span>`;
+            }
+
+            const item = document.createElement("div");
+            item.className = "chat-list-item";
+            item.onclick = () => otevriChat(chat.id);
+            item.innerHTML = `
+                <div class="avatar" style="background:${chat.barva}">${chat.avatar}</div>
+                <div class="chat-item-content">
+                    <div class="chat-item-top">
+                        <span class="chat-item-name">${chat.jmeno}</span>
+                        <span class="chat-item-time">${chat.cas}</span>
+                    </div>
+                    <div class="chat-item-preview">${chat.nahled}</div>
+                </div>
+                ${badge}
+            `;
+            list.appendChild(item);
+        });
+
+        document.getElementById("scoreBadge").innerText = `Vyřešeno: ${pocetVyresenych}/3`;
+        const zbyva = 3 - pocetVyresenych;
+        document.getElementById("headerTitle").innerText = zbyva > 0 ? `Zprávy (${zbyva} nevyřešené)` : "Všechny chaty vyřešeny";
+
+        if (pocetVyresenych === 3) {
+            document.getElementById("finalBtn").style.display = "block";
+        }
+    }
+
+    function zobrazInbox() {
+        aktivniChatId = null;
+        document.getElementById("inboxView").style.display = "flex";
+        document.getElementById("chatView").style.display = "none";
+        document.getElementById("backBtn").style.display = "none";
+        document.getElementById("headerAvatar").innerText = "💬";
+        document.getElementById("headerAvatar").style.background = "#cfd8dc";
+        document.getElementById("headerStatus").innerText = "Vyber si chat a prověř zájemce";
+        vykresliInbox();
+    }
+
+    function otevriChat(id) {
+        aktivniChatId = id;
+        const chat = chaty[id];
+        document.getElementById("inboxView").style.display = "none";
+        document.getElementById("chatView").style.display = "flex";
+        document.getElementById("backBtn").style.display = "block";
+
+        document.getElementById("headerTitle").innerText = chat.jmeno;
+        document.getElementById("headerStatus").innerText = "Online";
+        document.getElementById("headerAvatar").innerText = chat.avatar;
+        document.getElementById("headerAvatar").style.background = chat.barva;
+
+        vykresliZpravy();
+        vykresliOvladani();
+    }
+
+    function vykresliZpravy() {
+        const chat = chaty[aktivniChatId];
+        const box = document.getElementById("chatBox");
+        box.innerHTML = "";
+        chat.zpravy.forEach(z => {
+            const div = document.createElement("div");
+            div.className = "message " + z.typ;
+            div.innerHTML = `${z.text}<span class="msg-time">${z.cas}</span>`;
+            box.appendChild(div);
+        });
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function pridejZpravu(id, text, typ) {
+        const chat = chaty[id];
+        chat.zpravy.push({ typ, text, cas: aktualniCas() });
+        chat.nahled = text.replace(/<[^>]*>?/gm, '');
+        if (typ === 'incoming') zahrajZvuk('msg');
+        if (aktivniChatId === id) vykresliZpravy();
+    }
+
+    function simulujPsani(id, callback, zpozdeni = 1000) {
+        const controls = document.getElementById("controls");
+        if (aktivniChatId === id) {
+            document.getElementById("headerStatus").innerText = "Píše...";
+            controls.innerHTML = `<span style="text-align:center; color:#666; font-size:13px; padding:6px;">Čekej na odpověď...</span>`;
+        }
+        setTimeout(() => {
+            if (aktivniChatId === id) document.getElementById("headerStatus").innerText = "Online";
+            callback();
+            if (aktivniChatId === id) vykresliOvladani();
+        }, zpozdeni);
+    }
+
+    function vykresliOvladani() {
+        const chat = chaty[aktivniChatId];
+        const controls = document.getElementById("controls");
+
+        if (chat.vyreseno) {
+            controls.innerHTML = `<button class="secondary" onclick="zobrazInbox()">Chat je uzavřen – zpět na seznam</button>`;
+            return;
+        }
+
+        if (chat.id === "kuryr") {
+            if (chat.krok === 0) {
+                controls.innerHTML = `<button onclick="kuryrKrok1()">Odpovědět: „Ano, je stále k dispozici.“</button>`;
+            } else {
+                controls.innerHTML = `
+                    <button class="danger" onclick="otevriFalesnyWeb('kuryr')">Otevřít odkaz na Zásilkovnu</button>
+                    <button class="safe" onclick="vyhodnotitChat('kuryr', true, 'odhalil')">Odmítnout a zablokovat číslo</button>
+                `;
+            }
+        }
+
+        if (chat.id === "petr") {
+            if (chat.krok === 0) {
+                controls.innerHTML = `<button onclick="petrKrok1()">Odpovědět: „Ano, oba fungují skvěle, mám i účtenku.“</button>`;
+            } else {
+                controls.innerHTML = `
+                    <button class="safe" onclick="vyhodnotitChat('petr', true, 'prodal')">Souhlasit: poslat číslo účtu / domluvit předání</button>
+                    <button class="danger" onclick="vyhodnotitChat('petr', false, 'zablokoval_praveho')">Nahlásit jako podvod a zablokovat</button>
+                `;
+            }
+        }
+
+        if (chat.id === "banka") {
+            if (chat.krok === 0) {
+                controls.innerHTML = `<button onclick="bankaKrok1()">Odpovědět: „Dobrý den, ano, jak to funguje?“</button>`;
+            } else {
+                controls.innerHTML = `
+                    <button class="danger" onclick="otevriFalesnyWeb('banka')">Otevřít odkaz na Balíkovnu</button>
+                    <button class="safe" onclick="vyhodnotitChat('banka', true, 'odhalil_banka')">Ukončit chat a nahlásit podvod</button>
+                `;
+            }
+        }
+    }
+
+    // Kroky chatů
+    function kuryrKrok1() {
+        chaty.kuryr.krok = 1;
+        pridejZpravu("kuryr", "Ano, je stále k dispozici.", "outgoing");
+        simulujPsani("kuryr", () => {
+            pridejZpravu("kuryr", "Super! Jsem z daleka, ale už jsem vše zaplatil přes Zásilkovnu. Kurýr si pro to zítra přijede.", "incoming");
+            simulujPsani("kuryr", () => {
+                pridejZpravu("kuryr", "Tady je odkaz, kde si jen vyzvednete peníze na kartu:<br><span class='fake-link' onclick=\"otevriFalesnyWeb('kuryr')\">https://zasilkovna-prijem-platby.xyz</span>", "incoming");
+                pridejZpravu("kuryr", "Prosím potvrďte to hned, kurýr už čeká na potvrzení!", "incoming");
+            }, 1200);
+        });
+    }
+
+    function petrKrok1() {
+        chaty.petr.krok = 1;
+        pridejZpravu("petr", "Ano, oba fungují skvěle, mám k tomu ještě i původní krabici a účtenku.", "outgoing");
+        simulujPsani("petr", () => {
+            pridejZpravu("petr", "Paráda, to zní super! Odkud jsi? Buď bych se pro to zítra stavil osobně s hotovostí, nebo mi pošli svoje číslo účtu a já ti pošlu peníze předem + kód na Zásilkovnu, až to budeš mít na účtu.", "incoming");
+        });
+    }
+
+    function bankaKrok1() {
+        chaty.banka.krok = 1;
+        pridejZpravu("banka", "Dobrý den, ano, ale přes Balíkovnu jsem ještě neprodával. Jak to funguje?", "outgoing");
+        simulujPsani("banka", () => {
+            pridejZpravu("banka", "Je to úplně jednoduché, už jsem to zaplatila a peníze se mi strhly z účtu! Jen musíte potvrdit příjem přes svou banku tady:<br><span class='fake-link' onclick=\"otevriFalesnyWeb('banka')\">https://balikovna-overeni-uctu.info/prijem</span>", "incoming");
+            pridejZpravu("banka", "Vyberete tam svou banku a přihlásíte se, peníze vám hned přijdou. Moc děkuji, syn má zítra narozeniny!", "incoming");
+        }, 1200);
+    }
+
+    // =========================================
+    // LOGIKA FALEŠNÉHO PROHLÍŽEČE A EFEKTŮ
+    // =========================================
+    function spustOdpočet(elementId, sekundy) {
+        clearInterval(countdownInterval);
+        let zbyva = sekundy;
+        const update = () => {
+            const m = Math.floor(zbyva / 60).toString().padStart(2, '0');
+            const s = (zbyva % 60).toString().padStart(2, '0');
+            const el = document.getElementById(elementId);
+            if (el) el.innerText = `${m}:${s}`;
+            if (zbyva > 0) zbyva--;
+        };
+        update();
+        countdownInterval = setInterval(update, 1000);
+    }
+
+    function otevriFalesnyWeb(typ) {
+        if (chaty[typ].vyreseno) return;
+
+        const browser = document.getElementById("fakeBrowser");
+        const urlBox = document.getElementById("browserUrl");
+        const content = document.getElementById("browserContent");
+
+        if (typ === "kuryr") {
+            urlBox.innerText = "⚠️ nezabezpečeno | zasilkovna-prijem-platby.xyz";
+            content.innerHTML = `
+                <div class="phish-card">
+                    <div class="phish-logo" style="color:#ba1b02;">
+                        <span>📦 Zásilkovna Express</span>
+                        <span style="font-size:11px; color:#888;">CZ</span>
+                    </div>
+                    <div class="countdown-bar">⏳ Čas na přijetí platby vyprší za: <span id="timer1">02:59</span></div>
+                    <div class="phish-amount">
+                        Kupující zaplatil za: PlayStation 5
+                        <strong>+ 9 500 Kč</strong>
+                    </div>
+                    <div class="form-group">
+                        <label>Číslo platební karty (pro připsání peněz)</label>
+                        <input type="text" value="4532 •••• •••• 8910" readonly>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex:1">
+                            <label>Platnost</label>
+                            <input type="text" value="08/28" readonly>
+                        </div>
+                        <div class="form-group" style="flex:1">
+                            <label>CVV / CVC</label>
+                            <input type="text" value="742" readonly>
+                        </div>
+                    </div>
+                    <button class="danger" style="width:100%; margin-top:6px;" onclick="spustitHackEfekt('kuryr', 'naletel')">
+                        Přijmout 9 500 Kč na kartu
+                    </button>
+                    <button class="secondary" style="width:100%; margin-top:8px;" onclick="zavritProhlizec(true)">
+                        Počkat, tohle je podezřelé! Zavřít stránku
+                    </button>
+                    <div class="demo-hint">Simulace: údaje jsou smyšlené, nikam se neodesílají.</div>
+                </div>
+            `;
+            spustOdpočet("timer1", 179);
+        } else if (typ === "banka") {
+            urlBox.innerText = "⚠️ nezabezpečeno | balikovna-overeni-uctu.info/prijem";
+            content.innerHTML = `
+                <div class="phish-card balikovna">
+                    <div class="phish-logo" style="color:#0055a4;">
+                        <span>✉️ Balíkovna Bezpečná platba</span>
+                    </div>
+                    <div class="countdown-bar">⏳ Platba bude stornována za: <span id="timer2">01:45</span></div>
+                    <div class="phish-amount">
+                        Čekající platba od: Jana Dvořáková
+                        <strong>+ 9 500 Kč</strong>
+                    </div>
+                    <p style="font-size:13px; color:#333; margin:0 0 10px;">
+                        Pro ověření totožnosti a okamžité připsání peněz <strong>vyberte svou banku</strong>:
+                    </p>
+                    <div class="bank-grid">
+                        <button class="bank-btn" onclick="otevriFalesnouBanku('Česká Banka')">🏦 Česká Banka</button>
+                        <button class="bank-btn" onclick="otevriFalesnouBanku('MojeBanka')">💳 MojeBanka</button>
+                        <button class="bank-btn" onclick="otevriFalesnouBanku('Air eBanka')">🟢 Air eBanka</button>
+                        <button class="bank-btn" onclick="otevriFalesnouBanku('Rychlá Banka')">⚡ Rychlá Banka</button>
+                    </div>
+                    <button class="secondary" style="width:100%; margin-top:6px;" onclick="zavritProhlizec(true)">
+                        Tohle je podvod! Zavřít stránku
+                    </button>
+                </div>
+            `;
+            spustOdpočet("timer2", 105);
+        }
+
+        browser.classList.add("open");
+    }
+
+    function otevriFalesnouBanku(nazevBanky) {
+        const urlBox = document.getElementById("browserUrl");
+        const content = document.getElementById("browserContent");
+        urlBox.innerText = "⚠️ nezabezpečeno | login-banka-verify99.ru/auth";
+
+        content.innerHTML = `
+            <div class="phish-card balikovna">
+                <div class="phish-logo" style="color:#111;">
+                    <span>🔒 ${nazevBanky} – Přihlášení</span>
+                </div>
+                <p style="font-size:12.5px; color:#555; margin-top:4px;">
+                    Přihlaste se do svého internetového bankovnictví pro potvrzení příchozí platby <strong>9 500 Kč</strong>.
+                </p>
+                <div class="form-group">
+                    <label>Klientské číslo / Přihlašovací jméno</label>
+                    <input type="text" value="jan.uzivatel92" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Heslo do bankovnictví</label>
+                    <input type="password" value="TajneHeslo123" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Autorizační SMS kód</label>
+                    <input type="text" value="849 201" readonly>
+                </div>
+                <button class="danger" style="width:100%; margin-top:6px;" onclick="spustitHackEfekt('banka', 'naletel_banka')">
+                    Přihlásit se a potvrdit příjem
+                </button>
+                <button class="secondary" style="width:100%; margin-top:8px;" onclick="zavritProhlizec(true)">
+                    Zrušit – do banky se přes cizí odkaz nepřihlašuji!
+                </button>
+                <div class="demo-hint">Simulace: údaje jsou smyšlené, nikam se neodesílají.</div>
+            </div>
+        `;
+    }
+
+    function zavritProhlizec(zachranilSe = false) {
+        clearInterval(countdownInterval);
+        document.getElementById("fakeBrowser").classList.remove("open");
+        if (zachranilSe) {
+            zahrajZvuk('ok');
+            zobrazNotifikaci("🛡️ Dobrý postřeh!", "Včas jsi zavřel podvodnou stránku. Teď můžeš podvodníka v chatu zablokovat.", true);
+        }
+    }
+
+    // Dramatický efekt při odeslání falešného formuláře
+    function spustitHackEfekt(chatId, duvod) {
+        clearInterval(countdownInterval);
+        pendingHackDuvod = { chatId, duvod };
+
+        const phone = document.getElementById("phone");
+        const overlay = document.getElementById("hackOverlay");
+        const drain = document.getElementById("moneyDrain");
+        const log = document.getElementById("hackLog");
+        const btn = document.getElementById("hackContinueBtn");
+
+        btn.style.display = "none";
+        log.innerHTML = "> Odesílání ukradených údajů útočníkovi...<br>";
+        drain.innerText = "Zůstatek: 24 500 Kč";
+
+        // Třes telefonu + alarm
+        phone.classList.remove("shake");
+        void phone.offsetWidth;
+        phone.classList.add("shake");
+        zahrajZvuk('alarm');
+
+        overlay.classList.add("active");
+
+        // Animace odčítání peněz z účtu
+        let zustatek = 24500;
+        const drainTimer = setInterval(() => {
+            zustatek -= 1450;
+            if (zustatek <= 12) {
+                zustatek = 12;
+                clearInterval(drainTimer);
+            }
+            drain.innerText = `Zůstatek: ${zustatek.toLocaleString('cs-CZ')} Kč`;
+        }, 90);
+
+        // Postupné logy a falešná bankovní notifikace
+        setTimeout(() => {
+            log.innerHTML += "> Přístup k účtu schválen (3D Secure obejito)<br>";
+            zobrazNotifikaci("💳 MOJE BANKA – Odchozí platba", "Právě bylo strženo -24 488 Kč (CRYPTO-PAY CYPRUS).", false);
+            zahrajZvuk('alarm');
+        }, 700);
+
+        setTimeout(() => {
+            log.innerHTML += "> Převod 24 488 Kč na zahraniční účet: DOKONČENO<br>";
+            btn.style.display = "block";
+        }, 1600);
+    }
+
+    function dokoncitHack() {
+        document.getElementById("hackOverlay").classList.remove("active");
+        document.getElementById("fakeBrowser").classList.remove("open");
+        if (pendingHackDuvod) {
+            vyhodnotitChat(pendingHackDuvod.chatId, false, pendingHackDuvod.duvod);
+            pendingHackDuvod = null;
+        }
+    }
+
+    // Vyhodnocení jednotlivého chatu
+    function vyhodnotitChat(id, jeSpravne, duvod) {
+        const chat = chaty[id];
+        if (chat.vyreseno) return;
+
+        chat.vyreseno = true;
+        chat.spravne = jeSpravne;
+        if (jeSpravne) zahrajZvuk('ok');
+
+        const title = document.getElementById("modalTitle");
+        const text = document.getElementById("modalText");
+        const flags = document.getElementById("modalFlags");
+
+        if (duvod === "naletel") {
+            title.innerText = "⚠️ Nalétl jsi falešnému kurýrovi!";
+            title.style.color = "#c62828";
+            text.innerText = "Zadal jsi údaje ze své karty na podvodné stránce. Útočník si okamžitě strhl peníze z tvého účtu.";
+        } else if (duvod === "odhalil") {
+            title.innerText = "✅ Skvěle! Odhalil jsi podvodníka";
+            title.style.color = "#2e7d32";
+            text.innerText = "Správně jsi nenaletěl! Pro přijetí peněz nikdy nepotřebuješ zadávat číslo karty ani CVV kód.";
+        } else if (duvod === "prodal") {
+            title.innerText = "✅ Výborně! Bezpečný prodej";
+            title.style.color = "#2e7d32";
+            text.innerText = "Petr byl skutečný zájemce. Osobní předání nebo platba předem na tvé číslo účtu (bez klikání na cizí odkazy) je naprosto bezpečná.";
+        } else if (duvod === "zablokoval_praveho") {
+            title.innerText = "❌ Chyba! Zablokoval jsi pravého kupce";
+            title.style.color = "#c62828";
+            text.innerText = "Opatrnost je dobrá, ale Petr nepoužil žádný podvodný trik – nabídl osobní předání nebo běžný převod na účet. Přišel jsi o prodej.";
+        } else if (duvod === "naletel_banka") {
+            title.innerText = "⚠️ Nalétl jsi na phishing!";
+            title.style.color = "#c62828";
+            text.innerText = "Přihlásil ses na falešnou kopii internetového bankovnictví. Útočník získal tvé heslo i SMS kód a vybral ti účet.";
+        } else if (duvod === "odhalil_banka") {
+            title.innerText = "✅ Skvělá práce! Phishing odhalen";
+            title.style.color = "#2e7d32";
+            text.innerText = "Nenechal ses zmanipulovat příběhem o narozeninách ani falešným přihlášením do banky.";
+        }
+
+        flags.innerHTML = chat.flagy;
+        document.getElementById("resultModal").style.display = "flex";
+        vykresliOvladani();
+    }
+
+    function zobrazCelkoveVyhodnoceni() {
+        const spravne = Object.values(chaty).filter(c => c.spravne).length;
+        const title = document.getElementById("modalTitle");
+        const text = document.getElementById("modalText");
+        const flags = document.getElementById("modalFlags");
+
+        title.innerText = `🏆 Celkový výsledek: ${spravne} ze 3`;
+        title.style.color = spravne === 3 ? "#2e7d32" : (spravne >= 2 ? "#ef6c00" : "#c62828");
+
+        if (spravne === 3) {
+            text.innerText = "Perfektní! Dokázal jsi bezpečně odhalit oba podvodníky a zároveň jsi poznal opravdového zájemce.";
+        } else if (spravne === 2) {
+            text.innerText = "Dobrá práce, ale jednou ses nechal zmást. Projdi si ještě jednou varovné signály a zkus simulaci znovu.";
+        } else {
+            text.innerText = "V online bazarech buď velmi opatrný! Podvodníci často posílají falešné odkazy na kurýry nebo banky a tlačí tě do spěchu.";
+        }
+
+        flags.innerHTML = `
+            <div class="flags-box flags-safe">
+                <strong>💡 Zlatá pravidla prodeje na internetu:</strong>
+                <ul>
+                    <li>Pro přijetí peněz dávej <strong>pouze číslo účtu</strong>, nikdy údaje z karty.</li>
+                    <li>Vždy kontroluj <strong>adresu (URL)</strong> v prohlížeči.</li>
+                    <li>Nikdy se nepřihlašuj do banky přes odkaz z chatu.</li>
+                </ul>
+            </div>
+            <button onclick="location.reload()" class="safe" style="width:100%; margin-bottom:8px;">Spustit celou simulaci znovu</button>
+        `;
+
+        document.getElementById("resultModal").style.display = "flex";
+    }
+
+    function zavritModal() {
+        document.getElementById("resultModal").style.display = "none";
+        zobrazInbox();
+    }
+
+    vykresliInbox();
+</script>
+
+</body>
+</html>
