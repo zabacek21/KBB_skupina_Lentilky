@@ -8,4 +8,4 @@ Skupinová práce na téma Podvody na online bazarech a sociálních sítích
                Dominik Švarc (svarcbobo)
                David Uhlíř (xD_)
                
-[https://zabacek21.github.io/KBB_skupina_Lentilky/](url) (ukázka)
+[https://zabacek21.github.io/KBB_skupina_Lentilky/index.html](url) (ukázka)
